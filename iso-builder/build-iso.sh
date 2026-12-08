@@ -117,6 +117,7 @@ cleanup
 
 echo "[5/6] Compressing SquashFS root filesystem..."
 mksquashfs "$CHROOT_DIR" "$ISO_DIR/casper/filesystem.squashfs" -comp zstd -Xcompression-level 15 -e boot
+rm -rf "$CHROOT_DIR"
 
 echo "[6/6] Generating UEFI + BIOS hybrid GRUB ISO..."
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'

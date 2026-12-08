@@ -5,10 +5,10 @@ echo "[Pineapple OS Hook 01] Installing branding, logos, wallpapers, and Plymout
 
 mkdir -p /usr/share/pineapple-os /etc/pineapple-os /usr/share/plymouth/themes/pineapple
 
-# Copy os-release and credits
-cp /usr/share/pineapple-os/system/os-release /etc/os-release
+# Copy os-release and credits (/etc/os-release is a symlink to /usr/lib/os-release on Ubuntu 24.04)
+cp -f /usr/share/pineapple-os/system/os-release /usr/lib/os-release
+ln -sf ../usr/lib/os-release /etc/os-release
 cp /usr/share/pineapple-os/system/credits.json /etc/pineapple-os/credits.json
-cp /etc/os-release /usr/lib/os-release
 
 # Install Plymouth boot splash theme
 cp /usr/share/pineapple-os/desktop/plymouth/pineapple.plymouth /usr/share/plymouth/themes/pineapple/
