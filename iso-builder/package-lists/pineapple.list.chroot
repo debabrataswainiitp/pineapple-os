@@ -1,10 +1,14 @@
-# Pineapple OS 1.0 (Patna) — Ubuntu 24.04 LTS Package Manifest
-# Core live system & UEFI/BIOS boot
-live-boot
+# Pineapple OS 1.0 (Patna) — Ubuntu 24.04 LTS (Noble) Package Manifest
+# Live boot & installation
+casper
 systemd-sysv
 sudo
 locales
 ubuntu-standard
+grub-efi-amd64-bin
+grub-pc-bin
+grub2-common
+efibootmgr
 
 # Kernel, laptop firmware, GPU, Wi-Fi, Bluetooth, Audio, Power
 linux-generic-hwe-24.04
@@ -25,9 +29,11 @@ power-profiles-daemon
 thermald
 
 # macOS-styled KDE Plasma Desktop
+xorg
+dbus-x11
 kde-plasma-desktop
+breeze
 sddm
-sddm-theme-breeze
 plasma-nm
 plasma-pa
 bluedevil
@@ -48,7 +54,8 @@ unzip
 python3
 python3-pyqt6
 python3-pil
-policykit-1
+polkitd
+pkexec
 
 # Boot splash & USB Installer
 plymouth

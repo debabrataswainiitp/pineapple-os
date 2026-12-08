@@ -1,17 +1,39 @@
 #!/usr/bin/env bash
-# First-boot check: runs the animated "hello" -> "pineapple os" OOBE once before user setup completes.
+# First-boot check:
+#  - On installed disk (before setup-complete): runs animated "hello" -> "pineapple os" OOBE.
+#  - On Live USB (boot=casper): applies macOS KDE layout & opens Calamares / welcome prompt.
 set -euo pipefail
 
 STAMP="/etc/pineapple-os/setup-complete"
 OOBE_SCRIPT="/usr/share/pineapple-os/apps/oobe/pineapple_oobe.py"
+LAYOUT_SCRIPT="/usr/share/pineapple-os/desktop/kde/apply-pineapple-layout.sh"
+
+# Apply macOS KDE layout if this user hasn't configured it yet
+if [[ ! -f "$HOME/.config/pineapple-layout-applied" ]] && [[ -x "$LAYOUT_SCRIPT" ]]; then
+    "$LAYOUT_SCRIPT" || true
+    touch "$HOME/.config/pineapple-layout-applied" || true
+fi
 
 if [[ -f "$STAMP" ]]; then
     exit 0
 fi
 
-# On Live USB session, only auto-launch OOBE if explicitly requested or on installed target
-if grep -q "boot=live" /proc/cmdline 2>/dev/null; then
-    # Live USB uses Calamares installer or Live preview; skip forced user creation unless invoked manually
+# On Live USB session (casper / live-boot), keep user on the macOS desktop & offer installer
+if grep -qE "boot=(casper|live)" /proc/cmdline 2>/dev/null; then
+    if command -v calamares >/dev/null 2>&1; then
+        mkdir -p "$HOME/Desktop"
+        cat > "$HOME/Desktop/install-pineapple-os.desktop" <<'EOF'
+[Desktop Entry]
+Name=Install Pineapple OS
+Comment=Install Pineapple OS 1.0 to your computer
+Exec=pkexec calamares
+Icon=/usr/share/pineapple-os/branding/pineapple-logo-128.png
+Terminal=false
+Type=Application
+Categories=System;
+EOF
+        chmod +x "$HOME/Desktop/install-pineapple-os.desktop"
+    fi
     exit 0
 fi
 

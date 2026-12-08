@@ -40,7 +40,7 @@ jobs:
     steps:
       - name: Free up disk space on GitHub runner
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
           df -h
 
       - name: Checkout Pineapple OS
