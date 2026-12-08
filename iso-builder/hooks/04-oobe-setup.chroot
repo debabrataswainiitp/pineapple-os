@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[Pineapple OS Hook 04] Configuring Pineapple OS first-boot OOBE & hardware script..."
+
+cp /usr/share/pineapple-os/system/pineapple-firstboot-check /usr/local/bin/pineapple-firstboot-check
+cp /usr/share/pineapple-os/system/hardware-drivers-setup.sh /usr/local/bin/pineapple-hardware-setup
+chmod +x /usr/local/bin/pineapple-firstboot-check /usr/local/bin/pineapple-hardware-setup
+
+# Create dedicated first-boot OOBE user that auto-launches the animated "hello" -> "pineapple os" wizard
+if ! id pineapple-oobe >/dev/null 2>&1; then
+    useradd -m -s /bin/bash -c "Pineapple OS Setup" pineapple-oobe
+    passwd -d pineapple-oobe
+    usermod -aG sudo,video,audio pineapple-oobe
+    echo "pineapple-oobe ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/90-pineapple-oobe
+    chmod 440 /etc/sudoers.d/90-pineapple-oobe
+fi
+
+# Default SDDM autologin into OOBE user until setup-complete exists (non-live installed boot)
+cat > /etc/sddm.conf.d/pineapple-autologin.conf <<'EOF'
+[Autologin]
+User=pineapple-oobe
+Session=plasma
+Relogin=false
+EOF
+
+# Allow passwordless login in PAM for users in nopasswdlogin group
+groupadd -f nopasswdlogin
+if [[ -f /etc/pam.d/sddm ]] && ! grep -q "nopasswdlogin" /etc/pam.d/sddm; then
+    sed -i '1i auth sufficient pam_succeed_if.so user ingroup nopasswdlogin' /etc/pam.d/sddm
+fi

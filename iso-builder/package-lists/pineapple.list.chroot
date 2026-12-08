@@ -1,0 +1,62 @@
+# Pineapple OS 1.0 (Patna) — Ubuntu 24.04 LTS Package Manifest
+# Core live system & UEFI/BIOS boot
+live-boot
+systemd-sysv
+sudo
+locales
+ubuntu-standard
+
+# Kernel, laptop firmware, GPU, Wi-Fi, Bluetooth, Audio, Power
+linux-generic-hwe-24.04
+linux-firmware
+ubuntu-drivers-common
+mesa-vulkan-drivers
+vulkan-tools
+pciutils
+usbutils
+network-manager
+wpasupplicant
+wireless-tools
+bluez
+blueman
+pipewire-audio
+wireplumber
+power-profiles-daemon
+thermald
+
+# macOS-styled KDE Plasma Desktop
+kde-plasma-desktop
+sddm
+sddm-theme-breeze
+plasma-nm
+plasma-pa
+bluedevil
+powerdevil
+dolphin
+konsole
+kwin-x11
+kwin-wayland
+xdg-desktop-portal-kde
+plasma-discover
+plasma-discover-backend-flatpak
+flatpak
+git
+curl
+unzip
+
+# Pineapple OS Custom Apps (PyQt6)
+python3
+python3-pyqt6
+python3-pil
+policykit-1
+
+# Boot splash & USB Installer
+plymouth
+plymouth-themes
+calamares
+
+# Windows .exe / .msi compatibility engine
+wine
+winetricks
+cabextract
+p7zip-full

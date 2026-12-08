@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[Pineapple OS Hook 01] Installing branding, logos, wallpapers, and Plymouth splash..."
+
+mkdir -p /usr/share/pineapple-os /etc/pineapple-os /usr/share/plymouth/themes/pineapple
+
+# Copy os-release and credits
+cp /usr/share/pineapple-os/system/os-release /etc/os-release
+cp /usr/share/pineapple-os/system/credits.json /etc/pineapple-os/credits.json
+cp /etc/os-release /usr/lib/os-release
+
+# Install Plymouth boot splash theme
+cp /usr/share/pineapple-os/desktop/plymouth/pineapple.plymouth /usr/share/plymouth/themes/pineapple/
+cp /usr/share/pineapple-os/desktop/plymouth/pineapple.script /usr/share/plymouth/themes/pineapple/
+cp /usr/share/pineapple-os/branding/pineapple-logo-256.png /usr/share/plymouth/themes/pineapple/pineapple-logo.png
+
+if command -v update-alternatives >/dev/null 2>&1; then
+    update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
+        /usr/share/plymouth/themes/pineapple/pineapple.plymouth 200 || true
+    update-alternatives --set default.plymouth \
+        /usr/share/plymouth/themes/pineapple/pineapple.plymouth || true
+fi
+
+# Configure SDDM macOS-style empty-password support
+mkdir -p /etc/sddm.conf.d
+cp /usr/share/pineapple-os/desktop/sddm/pineapple-sddm.conf /etc/sddm.conf.d/pineapple-sddm.conf
+
+# Enable laptop hardware services
+systemctl enable NetworkManager.service || true
+systemctl enable bluetooth.service || true
+systemctl enable power-profiles-daemon.service || true
+systemctl enable sddm.service || true

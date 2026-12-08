@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# First-boot check: runs the animated "hello" -> "pineapple os" OOBE once before user setup completes.
+set -euo pipefail
+
+STAMP="/etc/pineapple-os/setup-complete"
+OOBE_SCRIPT="/usr/share/pineapple-os/apps/oobe/pineapple_oobe.py"
+
+if [[ -f "$STAMP" ]]; then
+    exit 0
+fi
+
+# On Live USB session, only auto-launch OOBE if explicitly requested or on installed target
+if grep -q "boot=live" /proc/cmdline 2>/dev/null; then
+    # Live USB uses Calamares installer or Live preview; skip forced user creation unless invoked manually
+    exit 0
+fi
+
+if [[ $EUID -eq 0 ]]; then
+    exec python3 "$OOBE_SCRIPT"
+elif command -v pkexec >/dev/null 2>&1; then
+    exec pkexec env DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" python3 "$OOBE_SCRIPT"
+else
+    exec python3 "$OOBE_SCRIPT" --dry-run
+fi

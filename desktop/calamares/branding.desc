@@ -1,0 +1,28 @@
+---
+componentName: pineapple
+
+strings:
+    productName:         "Pineapple OS"
+    shortProductName:    "Pineapple OS"
+    version:             "1.0 (Patna)"
+    shortVersion:        "1.0"
+    versionedName:       "Pineapple OS 1.0 — Created by Debabrata Swain (IIT Patna)"
+    shortVersionedName:  "Pineapple OS 1.0"
+    bootloaderEntryName: "Pineapple OS"
+    productUrl:          "https://github.com/debabrataswainiitp/pineapple-os"
+    supportUrl:          "https://github.com/debabrataswainiitp/pineapple-os/issues"
+    knownIssuesUrl:      "https://github.com/debabrataswainiitp/pineapple-os/issues"
+    releaseNotesUrl:     "https://github.com/debabrataswainiitp/pineapple-os"
+
+images:
+    productLogo:         "/usr/share/pineapple-os/branding/pineapple-logo-128.png"
+    productIcon:         "/usr/share/pineapple-os/branding/pineapple-logo-64.png"
+    productWelcome:      "/usr/share/pineapple-os/branding/pineapple-logo-256.png"
+
+slideshowAPI: 2
+
+style:
+   sidebarBackground:    "#0D140D"
+   sidebarText:          "#EEF5ED"
+   sidebarTextSelect:    "#76B900"
+   sidebarTextHighlight: "#A6F022"

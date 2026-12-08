@@ -1,0 +1,30 @@
+# Plymouth Boot Splash Script for Pineapple OS
+Window.SetBackgroundTopColor(0.035, 0.055, 0.035);
+Window.SetBackgroundBottomColor(0.02, 0.03, 0.02);
+
+logo.image = Image("pineapple-logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetX(Window.GetWidth() / 2 - logo.image.GetWidth() / 2);
+logo.sprite.SetY(Window.GetHeight() / 2 - logo.image.GetHeight() / 2 - 40);
+
+# Subtle macOS-style minimal progress bar in NVIDIA green (#76B900)
+bar_width = 240;
+bar_height = 6;
+bar_x = Window.GetWidth() / 2 - bar_width / 2;
+bar_y = Window.GetHeight() / 2 + logo.image.GetHeight() / 2 + 12;
+
+bg_box = Image.Text(" ", 1, 1, 1);
+progress = 0.05;
+
+fun refresh_callback() {
+    # Gentle breathing pulse on logo
+    logo.sprite.SetOpacity(0.88 + 0.12 * Math.Sin(progress * 6.0));
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+fun boot_progress_callback(duration, prog) {
+    progress = prog;
+    fill_w = Math.Int(bar_width * prog);
+    if (fill_w < 8) fill_w = 8;
+}
+Plymouth.SetBootProgressFunction(boot_progress_callback);

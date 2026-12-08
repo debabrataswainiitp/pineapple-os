@@ -1,0 +1,14 @@
+{
+  "os_name": "Pineapple OS",
+  "version": "1.0",
+  "codename": "Patna",
+  "base": "Ubuntu 24.04 LTS (Noble Numbat) + KDE Plasma + Wine/DXVK",
+  "developer": {
+    "name": "Debabrata Swain",
+    "role": "Sole Developer & Creator",
+    "institution": "Indian Institute of Technology Patna (IIT Patna)",
+    "country": "India",
+    "bio": "Student Developer from India, sole creator behind the Pineapple OS Project.",
+    "github": "https://github.com/debabrataswainiitp/pineapple-os"
+  }
+}

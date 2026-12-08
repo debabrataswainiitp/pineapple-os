@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[Pineapple OS Hook 02] Installing macOS-like icons/cursors and desktop entries..."
+
+mkdir -p /usr/share/applications /etc/xdg/autostart /usr/local/bin
+
+# Install .desktop entries
+cp /usr/share/pineapple-os/desktop/kde/desktop-entries/pineapple-about.desktop /usr/share/applications/
+cp /usr/share/pineapple-os/desktop/kde/desktop-entries/pineapple-exe-runner.desktop /usr/share/applications/
+cp /usr/share/pineapple-os/desktop/kde/desktop-entries/pineapple-oobe.desktop /etc/xdg/autostart/
+
+chmod +x /usr/share/pineapple-os/desktop/kde/apply-pineapple-layout.sh
+
+# Optionally fetch WhiteSur macOS icon & cursor themes if network is available during ISO build
+TMP_THEME_DIR="/tmp/whitesur-install"
+mkdir -p "$TMP_THEME_DIR"
+if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$TMP_THEME_DIR/icons" >/dev/null 2>&1; then
+    bash "$TMP_THEME_DIR/icons/install.sh" -d /usr/share/icons -t green || true
+fi
+if git clone --depth 1 https://github.com/vinceliuice/WhiteSur-cursors.git "$TMP_THEME_DIR/cursors" >/dev/null 2>&1; then
+    mkdir -p /usr/share/icons/WhiteSur-cursors
+    cp -r "$TMP_THEME_DIR/cursors/dist/"* /usr/share/icons/WhiteSur-cursors/ || true
+fi
+rm -rf "$TMP_THEME_DIR"
+
+# Install Calamares Pineapple OS branding
+mkdir -p /etc/calamares/branding/pineapple
+cp /usr/share/pineapple-os/desktop/calamares/branding.desc /etc/calamares/branding/pineapple/branding.desc
+cp /usr/share/pineapple-os/desktop/calamares/settings.conf /etc/calamares/settings.conf
+
+# Add Flathub for native Linux GUI apps
+if command -v flatpak >/dev/null 2>&1; then
+    flatpak remote-add --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo || true
+fi

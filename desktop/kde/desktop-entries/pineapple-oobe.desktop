@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Pineapple OS Setup Assistant
+Comment=First-boot animated welcome and account setup for Pineapple OS
+Exec=/usr/local/bin/pineapple-firstboot-check
+Icon=/usr/share/pineapple-os/branding/pineapple-logo-128.png
+Terminal=false
+Type=Application
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=KDE;Plasma;

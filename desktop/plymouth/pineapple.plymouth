@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Pineapple OS
+Description=Pineapple OS NVIDIA-Green Boot Splash by Debabrata Swain
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/pineapple
+ScriptFile=/usr/share/plymouth/themes/pineapple/pineapple.script

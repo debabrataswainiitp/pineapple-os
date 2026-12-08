@@ -1,0 +1,13 @@
+* text=auto
+*.sh text eol=lf
+*.chroot text eol=lf
+*.py text eol=lf
+*.desktop text eol=lf
+*.plymouth text eol=lf
+*.script text eol=lf
+*.conf text eol=lf
+*.yml text eol=lf
+os-release text eol=lf
+pineapple-firstboot-check text eol=lf
+*.png binary
+*.svg text eol=lf

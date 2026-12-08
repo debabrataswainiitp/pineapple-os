@@ -1,0 +1,61 @@
+name: Build Pineapple OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'apps/**'
+      - 'assets/**'
+      - 'desktop/**'
+      - 'system/**'
+      - 'iso-builder/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Pineapple OS
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y python3-pyqt6 python3-pil xvfb
+          python3 -m pip install --break-system-packages -r requirements.txt || true
+
+      - name: Run Pineapple OS tests & repository validation
+        run: |
+          python3 tests/validate_repo.py
+          QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -v
+
+  build-iso:
+    needs: validate
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Free up disk space on GitHub runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout Pineapple OS
+        uses: actions/checkout@v4
+
+      - name: Build Pineapple OS Bootable ISO
+        run: |
+          chmod +x iso-builder/build-iso.sh
+          sudo ./iso-builder/build-iso.sh
+
+      - name: Upload Pineapple OS ISO Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pineapple-os-1.0-amd64-iso
+          path: |
+            dist/pineapple-os-1.0-amd64.iso
+            dist/pineapple-os-1.0-amd64.iso.sha256
+          retention-days: 14

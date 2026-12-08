@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="nvGreenBody" x1="20%" y1="10%" x2="80%" y2="95%">
+      <stop offset="0%" stop-color="#A6F022"/>
+      <stop offset="45%" stop-color="#76B900"/>
+      <stop offset="100%" stop-color="#4A7A00"/>
+    </linearGradient>
+    <linearGradient id="nvGreenCrown" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#B8FF3B"/>
+      <stop offset="60%" stop-color="#76B900"/>
+      <stop offset="100%" stop-color="#538600"/>
+    </linearGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Stylized Geometric Crown -->
+  <g fill="url(#nvGreenCrown)">
+    <!-- Center tall leaf -->
+    <path d="M256 44 C272 88 282 132 256 168 C230 132 240 88 256 44 Z"/>
+    <!-- Left inner leaf -->
+    <path d="M188 72 C218 98 238 134 244 170 C208 152 186 116 188 72 Z"/>
+    <!-- Right inner leaf -->
+    <path d="M324 72 C326 116 304 152 268 170 C274 134 294 98 324 72 Z"/>
+    <!-- Left outer leaf -->
+    <path d="M142 124 C178 130 210 150 232 178 C192 176 158 156 142 124 Z"/>
+    <!-- Right outer leaf -->
+    <path d="M370 124 C354 156 320 176 280 178 C302 150 334 130 370 124 Z"/>
+  </g>
+
+  <!-- Minimalist Sleek Pineapple Body -->
+  <path d="M256 178
+           C336 178 380 232 380 314
+           C380 404 328 468 256 468
+           C184 468 132 404 132 314
+           C132 232 176 178 256 178 Z"
+        fill="url(#nvGreenBody)"/>
+
+  <!-- Subtle Geometric Facet Lines (macOS-style clean minimalism) -->
+  <g stroke="#11160F" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M174 226 L338 390"/>
+    <path d="M214 190 L368 344"/>
+    <path d="M144 282 L294 432"/>
+    <path d="M338 226 L174 390"/>
+    <path d="M298 190 L144 344"/>
+    <path d="M368 282 L218 432"/>
+  </g>
+
+  <!-- Specular Rim Highlight -->
+  <path d="M160 296 C160 238 196 196 254 192"
+        stroke="#D8FF8A" stroke-opacity="0.45" stroke-width="8" stroke-linecap="round" fill="none"/>
+</svg>

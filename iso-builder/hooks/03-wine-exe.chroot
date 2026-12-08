@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "[Pineapple OS Hook 03] Configuring Wine & .exe double-click integration..."
+
+# Enable 32-bit multiarch so 32-bit Windows .exe installers also run smoothly
+dpkg --add-architecture i386 || true
+apt-get update -qq || true
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends wine32:i386 || true
+
+# Associate .exe and .msi files globally with Pineapple Windows App Runner
+mkdir -p /usr/share/applications
+cat > /usr/share/applications/mimeapps.list <<'EOF'
+[Default Applications]
+application/x-ms-dos-executable=pineapple-exe-runner.desktop
+application/x-msi=pineapple-exe-runner.desktop
+application/x-msdownload=pineapple-exe-runner.desktop
+application/vnd.microsoft.portable-executable=pineapple-exe-runner.desktop
+EOF
+
+update-mime-database /usr/share/mime >/dev/null 2>&1 || true
+update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
