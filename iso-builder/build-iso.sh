@@ -38,13 +38,18 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 rm -rf "$WORK_DIR"
 mkdir -p "$CHROOT_DIR" "$ISO_DIR/casper" "$ISO_DIR/boot/grub/fonts" "$ISO_DIR/.disk" "$DIST_DIR"
 
-echo "[1/6] Bootstrapping Ubuntu 24.04 (noble) base rootfs..."
-debootstrap --arch=amd64 --variant=minbase noble "$CHROOT_DIR" http://archive.ubuntu.com/ubuntu/
+MIRROR="http://archive.ubuntu.com/ubuntu/"
+if curl -fsI --max-time 3 "http://azure.archive.ubuntu.com/ubuntu/" >/dev/null 2>&1; then
+    MIRROR="http://azure.archive.ubuntu.com/ubuntu/"
+fi
+
+echo "[1/6] Bootstrapping Ubuntu 24.04 (noble) base rootfs from $MIRROR..."
+debootstrap --arch=amd64 --variant=minbase noble "$CHROOT_DIR" "$MIRROR"
 
 # Configure apt sources inside chroot
-cat > "$CHROOT_DIR/etc/apt/sources.list" <<'EOF'
-deb http://archive.ubuntu.com/ubuntu/ noble main restricted universe multiverse
-deb http://archive.ubuntu.com/ubuntu/ noble-updates main restricted universe multiverse
+cat > "$CHROOT_DIR/etc/apt/sources.list" <<EOF
+deb $MIRROR noble main restricted universe multiverse
+deb $MIRROR noble-updates main restricted universe multiverse
 deb http://security.ubuntu.com/ubuntu/ noble-security main restricted universe multiverse
 EOF
 
