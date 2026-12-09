@@ -35,6 +35,7 @@ class TestPineappleOS(unittest.TestCase):
         self.assertEqual(credits_data["developer"]["name"], DEVELOPER_NAME)
         self.assertEqual(OS_DISPLAY_LOWER, "pineapple os")
         self.assertTrue(find_asset("branding/pineapple-logo-256.png").exists())
+        self.assertTrue(find_asset("branding/pineapple-exe-icon.png").exists())
         self.assertTrue(find_asset("wallpapers/pineapple-dark.png").exists())
 
     def test_username_sanitization_and_validation(self) -> None:
@@ -64,6 +65,8 @@ class TestPineappleOS(unittest.TestCase):
         self.assertTrue(ok, msg)
 
         win = PineappleOOBEWindow(dry_run=True, skip_intro=True)
+        win.hello_canvas.reveal = 0.65
+        self.assertAlmostEqual(win.hello_canvas.reveal, 0.65)
         win.full_name_input.setText("Debabrata Swain")
         self.assertEqual(win.username_input.text(), "debabrataswain")
         win.skip_pw_checkbox.setChecked(True)

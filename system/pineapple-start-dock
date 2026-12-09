@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Configures and launches the macOS-style Plank floating glass dock for the current user.
+set -euo pipefail
+
+LAUNCHERS_DIR="$HOME/.config/plank/dock1/launchers"
+if command -v gsettings >/dev/null 2>&1; then
+    P="net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/"
+    gsettings set "$P" theme "Pineapple-macOS" 2>/dev/null || true
+    gsettings set "$P" zoom-enabled true 2>/dev/null || true
+    gsettings set "$P" zoom-percent 145 2>/dev/null || true
+    gsettings set "$P" icon-size 46 2>/dev/null || true
+    gsettings set "$P" position "bottom" 2>/dev/null || true
+    gsettings set "$P" hide-mode "intelligent" 2>/dev/null || true
+
+    if [[ -d "$LAUNCHERS_DIR" ]]; then
+        items=$(ls -1 "$LAUNCHERS_DIR"/*.dockitem 2>/dev/null | xargs -n1 basename 2>/dev/null | sed "s/^/'/;s/$/'/" | paste -sd, - || true)
+        if [[ -n "$items" ]]; then
+            gsettings set "$P" dock-items "[$items]" 2>/dev/null || true
+        fi
+    fi
+fi
+
+exec plank

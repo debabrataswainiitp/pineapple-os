@@ -10,5 +10,6 @@
 os-release text eol=lf
 pineapple-firstboot-check text eol=lf
 pineapple-prepare-boot text eol=lf
+pineapple-start-dock text eol=lf
 *.png binary
 *.svg text eol=lf

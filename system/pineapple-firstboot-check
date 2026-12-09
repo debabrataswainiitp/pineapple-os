@@ -1,28 +1,26 @@
 #!/usr/bin/env bash
 # First-boot check:
-#  - On installed disk (before setup-complete): runs animated "hello" -> "pineapple os" OOBE.
-#  - On Live USB (boot=casper): applies macOS KDE layout & adds Calamares installer shortcut.
+#  - Before setup-complete exists (both Live VM/USB and Installed PC):
+#    launches the animated "hello" -> "pineapple os" -> Create User OOBE wizard!
+#  - After setup-complete exists: applies macOS KDE + Plank layout on first login and exits.
 set -euo pipefail
 
 STAMP="/etc/pineapple-os/setup-complete"
 OOBE_SCRIPT="/usr/share/pineapple-os/apps/oobe/pineapple_oobe.py"
 LAYOUT_SCRIPT="/usr/share/pineapple-os/desktop/kde/apply-pineapple-layout.sh"
 
-# Apply macOS KDE layout if this user hasn't configured it yet
+# Always apply macOS KDE + Plank layout once per user home directory
 if [[ ! -f "$HOME/.config/pineapple-layout-applied" ]] && [[ -x "$LAYOUT_SCRIPT" ]]; then
     "$LAYOUT_SCRIPT" || true
     touch "$HOME/.config/pineapple-layout-applied" || true
 fi
 
+# Once OOBE is done, add Calamares shortcut on Live USB and exit cleanly
 if [[ -f "$STAMP" ]]; then
-    exit 0
-fi
-
-# On Live USB session (casper / live-boot), keep user on the macOS desktop & offer installer
-if grep -qE "boot=(casper|live)" /proc/cmdline 2>/dev/null; then
-    if command -v calamares >/dev/null 2>&1; then
+    if grep -qE "boot=(casper|live)" /proc/cmdline 2>/dev/null && command -v calamares >/dev/null 2>&1; then
         mkdir -p "$HOME/Desktop"
-        cat > "$HOME/Desktop/install-pineapple-os.desktop" <<'EOF'
+        if [[ ! -f "$HOME/Desktop/install-pineapple-os.desktop" ]]; then
+            cat > "$HOME/Desktop/install-pineapple-os.desktop" <<'EOF'
 [Desktop Entry]
 Name=Install Pineapple OS
 Comment=Install Pineapple OS 1.0 to your computer
@@ -32,11 +30,13 @@ Terminal=false
 Type=Application
 Categories=System;
 EOF
-        chmod +x "$HOME/Desktop/install-pineapple-os.desktop"
+            chmod +x "$HOME/Desktop/install-pineapple-os.desktop"
+        fi
     fi
     exit 0
 fi
 
+# Launch animated "hello" -> "pineapple os" -> User Creation wizard
 if [[ $EUID -eq 0 ]]; then
     exec python3 "$OOBE_SCRIPT"
 elif sudo -n true >/dev/null 2>&1; then

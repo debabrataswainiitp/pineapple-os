@@ -58,7 +58,7 @@ def _run(cmd: list[str], dry_run: bool, input_text: str | None = None) -> None:
 
 
 def provision_user_and_finish_oobe(req: UserSetupRequest, dry_run: bool = False) -> tuple[bool, str]:
-    """Create the Linux user, configure optional passwordless login, and apply KDE macOS layout."""
+    """Create/update the Linux user, configure optional passwordless login, and apply macOS layout."""
     ok, msg = validate_request(req)
     if not ok:
         return False, msg
@@ -67,7 +67,7 @@ def provision_user_and_finish_oobe(req: UserSetupRequest, dry_run: bool = False)
         return False, "System provisioning only runs on Linux; use dry_run=True on Windows."
 
     try:
-        # 1. Create user with home dir and bash shell
+        # 1. Create or update user with home dir and bash shell
         user_exists = False
         if not dry_run:
             res = subprocess.run(["id", req.username], capture_output=True)
@@ -78,6 +78,8 @@ def provision_user_and_finish_oobe(req: UserSetupRequest, dry_run: bool = False)
                 ["useradd", "-m", "-s", "/bin/bash", "-c", req.full_name.strip(), req.username],
                 dry_run=dry_run,
             )
+        else:
+            _run(["usermod", "-c", req.full_name.strip(), req.username], dry_run=dry_run)
 
         # 2. Grant desktop hardware & admin groups (sudo, audio, video, bluetooth, netdev, plugdev)
         _run(
@@ -97,7 +99,22 @@ def provision_user_and_finish_oobe(req: UserSetupRequest, dry_run: bool = False)
         else:
             _run(["chpasswd"], dry_run=dry_run, input_text=f"{req.username}:{req.password}\n")
 
-        # 4. Configure SDDM autologin or standard macOS-style greeter
+        # 4. Prepare user's home directory, macOS KDE + Plank configs, and ownership
+        if not dry_run:
+            home_dir = Path(f"/home/{req.username}")
+            (home_dir / ".config").mkdir(parents=True, exist_ok=True)
+            (home_dir / ".local" / "share").mkdir(parents=True, exist_ok=True)
+            (home_dir / "Desktop").mkdir(parents=True, exist_ok=True)
+            layout_script = Path("/usr/share/pineapple-os/desktop/kde/apply-pineapple-layout.sh")
+            if layout_script.exists():
+                _run(
+                    ["su", "-", req.username, "-c", f"{layout_script} --no-dbus"],
+                    dry_run=dry_run,
+                )
+            _run(["chown", "-R", f"{req.username}:{req.username}", str(home_dir)], dry_run=dry_run)
+            os.chmod(home_dir, 0o755)
+
+        # 5. Configure SDDM autologin or standard macOS-style greeter
         sddm_conf = Path("/etc/sddm.conf.d/pineapple-autologin.conf")
         if not dry_run:
             sddm_conf.parent.mkdir(parents=True, exist_ok=True)
@@ -112,23 +129,17 @@ def provision_user_and_finish_oobe(req: UserSetupRequest, dry_run: bool = False)
             elif sddm_conf.exists():
                 sddm_conf.unlink()
 
-        # 5. Apply macOS KDE layout to the new user's profile
-        layout_script = Path("/usr/share/pineapple-os/kde/apply-pineapple-layout.sh")
-        if not dry_run and layout_script.exists():
-            _run(["su", "-", req.username, "-c", str(layout_script)], dry_run=dry_run)
-
-        # 6. Mark OOBE complete and disable OOBE systemd/autologin trigger
+        # 6. Mark OOBE complete and switch SDDM session to the new user
         if not dry_run:
             state_dir = Path("/etc/pineapple-os")
             state_dir.mkdir(parents=True, exist_ok=True)
             (state_dir / "setup-complete").write_text(f"user={req.username}\n", encoding="utf-8")
-            oobe_autostart = Path("/etc/xdg/autostart/pineapple-oobe.desktop")
-            if oobe_autostart.exists():
-                oobe_autostart.unlink()
 
-            # Switch active session from temporary OOBE user into the new user's Plasma session
             if shutil.which("systemctl"):
-                subprocess.Popen(["systemctl", "restart", "sddm"])
+                subprocess.Popen(
+                    ["bash", "-c", "sleep 2 && systemctl restart sddm"],
+                    start_new_session=True,
+                )
 
         return True, f"Account '{req.username}' created successfully."
     except subprocess.CalledProcessError as exc:

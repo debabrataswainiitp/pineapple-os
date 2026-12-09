@@ -1,10 +1,10 @@
 """Pineapple OS First-Boot Experience (OOBE).
 
 Flow:
-  1. Animated "hello" greeting (macOS-inspired fade & scale)
+  1. Animated macOS-style "hello" sweep reveal
   2. Smooth cross-fade to "pineapple os" in lowercase with NVIDIA-green Pineapple logo
   3. Account creation form with optional password (can skip password for passwordless login)
-  4. Provisioning & transition into macOS-styled KDE Plasma desktop
+  4. Provisioning & transition into macOS-styled KDE Plasma + Plank desktop
 """
 from __future__ import annotations
 
@@ -17,10 +17,12 @@ from PyQt6.QtCore import (
     QEasingCurve,
     QParallelAnimationGroup,
     QPropertyAnimation,
+    QRectF,
     Qt,
     QTimer,
+    pyqtProperty,
 )
-from PyQt6.QtGui import QColor, QFont, QPixmap
+from PyQt6.QtGui import QColor, QFont, QLinearGradient, QPainter, QPixmap
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
@@ -38,6 +40,7 @@ from PyQt6.QtWidgets import (
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.theme import (  # noqa: E402
+    DEVELOPER_BIO,
     DEVELOPER_NAME,
     NVIDIA_GREEN,
     NVIDIA_GREEN_BRIGHT,
@@ -51,6 +54,50 @@ from oobe.system_setup import (  # noqa: E402
 )
 
 
+class AnimatedHelloWidget(QWidget):
+    """Renders a macOS-inspired animated left-to-right cursive 'hello' reveal."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._reveal = 0.0
+        self.setMinimumSize(620, 180)
+
+    @pyqtProperty(float)
+    def reveal(self) -> float:
+        return self._reveal
+
+    @reveal.setter
+    def reveal(self, value: float) -> None:
+        self._reveal = max(0.0, min(1.0, value))
+        self.update()
+
+    def paintEvent(self, event) -> None:  # type: ignore[override]
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+
+        w, h = self.width(), self.height()
+        clip_w = w * self._reveal
+        painter.setClipRect(QRectF(0, 0, clip_w, h))
+
+        font = QFont("DejaVu Sans", 88)
+        font.setItalic(True)
+        font.setWeight(QFont.Weight.Light)
+        painter.setFont(font)
+
+        grad = QLinearGradient(0, 0, w, h)
+        grad.setColorAt(0.0, QColor("#FFFFFF"))
+        grad.setColorAt(0.55, QColor(NVIDIA_GREEN_BRIGHT))
+        grad.setColorAt(1.0, QColor(NVIDIA_GREEN))
+
+        painter.setPen(QColor(0, 0, 0, 0))
+        painter.setPen(QColor(NVIDIA_GREEN_BRIGHT))
+        pen = painter.pen()
+        pen.setBrush(grad)
+        painter.setPen(pen)
+        painter.drawText(QRectF(0, 0, w, h), Qt.AlignmentFlag.AlignCenter, "hello")
+
+
 STYLESHEET = f"""
 QMainWindow {{
     background: qradialgradient(cx:0.5, cy:0.35, radius:0.85,
@@ -60,12 +107,12 @@ QLabel {{
     color: #F2F7F2;
 }}
 QFrame#GlassCard {{
-    background-color: rgba(18, 24, 18, 220);
-    border: 1px solid rgba(118, 185, 0, 0.35);
+    background-color: rgba(18, 24, 18, 224);
+    border: 1px solid rgba(118, 185, 0, 0.38);
     border-radius: 22px;
 }}
 QLineEdit {{
-    background-color: rgba(255, 255, 255, 0.06);
+    background-color: rgba(255, 255, 255, 0.07);
     color: #FFFFFF;
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 10px;
@@ -144,8 +191,7 @@ class PineappleOOBEWindow(QMainWindow):
         self.stack = QStackedWidget()
         root.addWidget(self.stack, 1)
 
-        # Credits footer
-        footer = QLabel(f"Pineapple OS • Created by {DEVELOPER_NAME}")
+        footer = QLabel(f"Pineapple OS • Created by {DEVELOPER_NAME} ({DEVELOPER_BIO})")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setStyleSheet("color: rgba(220, 235, 218, 0.55); font-size: 12px;")
         root.addWidget(footer)
@@ -180,19 +226,12 @@ class PineappleOOBEWindow(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.hello_label = QLabel("hello")
-        self.hello_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        font = QFont("Segoe Script", 78)
-        font.setItalic(True)
-        font.setWeight(QFont.Weight.DemiBold)
-        self.hello_label.setFont(font)
-        self.hello_label.setStyleSheet(f"color: {NVIDIA_GREEN_BRIGHT}; letter-spacing: 2px;")
-
+        self.hello_canvas = AnimatedHelloWidget()
         self.hello_sub = QLabel("welcome to your new workspace")
         self.hello_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.hello_sub.setStyleSheet("color: rgba(235, 245, 233, 0.72); font-size: 17px;")
 
-        layout.addWidget(self.hello_label)
+        layout.addWidget(self.hello_canvas, alignment=Qt.AlignmentFlag.AlignCenter)
         layout.addSpacing(8)
         layout.addWidget(self.hello_sub)
         self.stack.addWidget(page)
@@ -211,10 +250,9 @@ class PineappleOOBEWindow(QMainWindow):
             )
             self.brand_logo.setPixmap(pix)
 
-        # Lowercase "pineapple os" as specifically requested
         self.brand_title = QLabel(OS_DISPLAY_LOWER)
         self.brand_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        title_font = QFont("Inter", 46)
+        title_font = QFont("DejaVu Sans", 46)
         title_font.setWeight(QFont.Weight.Light)
         self.brand_title.setFont(title_font)
         self.brand_title.setStyleSheet("color: #FFFFFF; letter-spacing: 3px;")
@@ -345,7 +383,7 @@ class PineappleOOBEWindow(QMainWindow):
         self.finish_status.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.finish_status.setStyleSheet(f"color: {NVIDIA_GREEN_BRIGHT}; font-size: 24px; font-weight: 300;")
 
-        self.finish_sub = QLabel("Applying macOS desktop, GPU/Wi-Fi/Bluetooth drivers, and Windows .exe runner")
+        self.finish_sub = QLabel("Applying macOS desktop, dock, drivers, and Windows .exe runner")
         self.finish_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.finish_sub.setStyleSheet("color: rgba(230, 240, 228, 0.72); font-size: 13px;")
 
@@ -357,12 +395,16 @@ class PineappleOOBEWindow(QMainWindow):
         self.stack.addWidget(page)
 
     def _run_intro_sequence(self) -> None:
-        a1 = self._fade_widget(self.hello_label, 0.0, 1.0, 1100)
-        a2 = self._fade_widget(self.hello_sub, 0.0, 1.0, 1300)
-        a1.start()
-        a2.start()
+        sweep = QPropertyAnimation(self.hello_canvas, b"reveal", self)
+        sweep.setDuration(1500)
+        sweep.setStartValue(0.0)
+        sweep.setEndValue(1.0)
+        sweep.setEasingCurve(QEasingCurve.Type.InOutCubic)
+        self._animations.append(sweep)
+        sweep.start()
 
-        QTimer.singleShot(2100, self._transition_to_brand)
+        self._fade_widget(self.hello_sub, 0.0, 1.0, 1400).start()
+        QTimer.singleShot(2300, self._transition_to_brand)
 
     def _transition_to_brand(self) -> None:
         self.stack.setCurrentIndex(1)

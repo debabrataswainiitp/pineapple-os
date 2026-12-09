@@ -152,7 +152,27 @@ def main() -> None:
 
     generate_wallpaper(2560, 1440, dark=True).save(WALLPAPER_DIR / "pineapple-dark.png", optimize=True)
     generate_wallpaper(2560, 1440, dark=False).save(WALLPAPER_DIR / "pineapple-light.png", optimize=True)
-    print("Generated Pineapple OS logos and wallpapers.")
+
+    # Generate distinct icon for Windows App Runner (.exe / .msi)
+    exe_icon = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    ed = ImageDraw.Draw(exe_icon)
+    # Dark rounded macOS-style squircle app tile
+    ed.rounded_rectangle([16, 16, 240, 240], radius=54, fill=(18, 28, 22, 255), outline=(118, 185, 0, 220), width=5)
+    # Four Windows-style panes in NVIDIA green / sky tint
+    pane_coords = [
+        (58, 58, 120, 120, (118, 185, 0, 255)),
+        (134, 58, 198, 120, (166, 240, 34, 255)),
+        (58, 134, 120, 198, (92, 160, 255, 255)),
+        (134, 134, 198, 198, (118, 185, 0, 255)),
+    ]
+    for x0, y0, x1, y1, col in pane_coords:
+        ed.rounded_rectangle([x0, y0, x1, y1], radius=10, fill=col)
+    # Small Pineapple badge overlay at bottom-right
+    mini = master.resize((84, 84), Image.Resampling.LANCZOS)
+    exe_icon.paste(mini, (158, 158), mini)
+    exe_icon.save(BRANDING_DIR / "pineapple-exe-icon.png")
+
+    print("Generated Pineapple OS logos, EXE runner icon, and wallpapers.")
 
 
 if __name__ == "__main__":

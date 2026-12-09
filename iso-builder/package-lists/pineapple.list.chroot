@@ -1,4 +1,4 @@
-# Pineapple OS 1.0 — Ubuntu 24.04 LTS (Noble) Package Manifest
+# Pineapple OS 1.0 (Patna) — Ubuntu 24.04 LTS (Noble) Package Manifest
 # Live boot & installation
 casper
 user-setup
@@ -11,6 +11,8 @@ grub-pc-bin
 grub2-common
 efibootmgr
 zstd
+ca-certificates
+gnupg
 
 # Kernel, laptop & VM firmware, GPU, Wi-Fi, Bluetooth, Audio, Power
 linux-generic
@@ -42,7 +44,7 @@ dbus-x11
 open-vm-tools-desktop
 qemu-guest-agent
 
-# macOS-styled KDE Plasma Desktop
+# macOS-styled KDE Plasma Desktop + Plank Floating Dock + Everyday Apps
 kde-plasma-desktop
 breeze
 sddm
@@ -58,6 +60,15 @@ xdg-desktop-portal-kde
 plasma-discover
 plasma-discover-backend-flatpak
 flatpak
+plank
+kate
+gwenview
+kcalc
+spectacle
+ark
+vlc
+qml-module-qtgraphicaleffects
+qml-module-qtquick-controls2
 git
 curl
 unzip

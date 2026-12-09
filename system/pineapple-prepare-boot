@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
-# Runs before SDDM to prepare home directories, ownership, and autologin for Live USB vs first-boot OOBE.
+# Runs before SDDM to prepare home directories, ownership, and autologin before first-boot OOBE completes.
 set -euo pipefail
 
 CONF="/etc/sddm.conf.d/pineapple-autologin.conf"
 STAMP="/etc/pineapple-os/setup-complete"
+
+# Once OOBE has completed, preserve the user's chosen SDDM login/autologin config
+if [[ -f "$STAMP" ]]; then
+    exit 0
+fi
 
 mkdir -p /etc/sddm.conf.d
 
@@ -11,15 +16,15 @@ prepare_home() {
     local user="$1"
     local home_dir="/home/$user"
     mkdir -p "$home_dir/.config" "$home_dir/.local/share" "$home_dir/.cache" "$home_dir/Desktop"
-    if [[ ! -f "$home_dir/.bashrc" ]] && [[ -d /etc/skel ]]; then
-        cp -a /etc/skel/. "$home_dir/" || true
+    if [[ -d /etc/skel ]]; then
+        cp -an /etc/skel/. "$home_dir/" || true
     fi
     chown -R "$user:$user" "$home_dir"
     chmod 755 "$home_dir"
 }
 
 if grep -qE "boot=(casper|live)" /proc/cmdline 2>/dev/null; then
-    # Live USB session: ensure live user 'pineapple' exists and owns its home directory
+    # Live USB session: prepare 'pineapple' user to host the first-boot OOBE wizard
     if ! id pineapple >/dev/null 2>&1; then
         useradd -m -s /bin/bash -c "Pineapple Live User" pineapple
     fi
@@ -36,9 +41,9 @@ User=pineapple
 Session=plasma
 Relogin=false
 EOF
-    echo "[Pineapple OS] Live user ready (owner: $(stat -c '%U:%G' /home/pineapple/.config))"
-elif [[ ! -f "$STAMP" ]]; then
-    # First boot on installed machine: launch animated "hello" -> "pineapple os" OOBE
+    echo "[Pineapple OS] Live session ready for OOBE (owner: $(stat -c '%U:%G' /home/pineapple/.config))"
+else
+    # Installed machine first boot: launch OOBE under dedicated 'pineapple-oobe' user
     if id pineapple-oobe >/dev/null 2>&1; then
         prepare_home "pineapple-oobe"
     fi

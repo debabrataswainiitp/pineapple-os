@@ -2,7 +2,7 @@
 Name=Pineapple Windows App Runner
 Comment=Run Windows (.exe / .msi) applications natively using Wine & DXVK
 Exec=python3 /usr/share/pineapple-os/apps/exe-runner/pineapple_exe_runner.py %f
-Icon=/usr/share/pineapple-os/branding/pineapple-logo-128.png
+Icon=/usr/share/pineapple-os/branding/pineapple-exe-icon.png
 Terminal=false
 Type=Application
 MimeType=application/x-ms-dos-executable;application/x-msi;application/x-msdownload;application/vnd.microsoft.portable-executable;
