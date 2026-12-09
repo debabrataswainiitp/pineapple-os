@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds a bootable UEFI + BIOS hybrid USB ISO for Pineapple OS 1.0 (Patna)
+# Builds a bootable UEFI + BIOS hybrid USB ISO for Pineapple OS 1.0
 # using debootstrap + casper + squashfs + grub-mkrescue on Ubuntu 24.04 LTS.
 set -euo pipefail
 
@@ -17,8 +17,8 @@ DIST_DIR="$REPO_ROOT/dist"
 ISO_NAME="pineapple-os-1.0-amd64.iso"
 
 echo "============================================================"
-echo "  Building Pineapple OS 1.0 (Patna)"
-echo "  Created by Debabrata Swain — IIT Patna"
+echo "  Building Pineapple OS 1.0"
+echo "  Created by Debabrata Swain"
 echo "============================================================"
 
 cleanup() {
@@ -82,11 +82,11 @@ dpkg --add-architecture i386
 apt-get update -qq
 
 # Install kernel, firmware, and casper WITH recommends so linux-modules-extra (DRM, Wi-Fi, BT, VM drivers) is included
-apt-get install -y linux-generic linux-firmware casper zstd
+apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=25 linux-generic linux-firmware casper zstd
 
 # Install desktop, Wine, and Pineapple OS apps
 PACKAGES=$(grep -vE "^\s*(#|$)" /tmp/pineapple.list | tr "\n" " ")
-apt-get install -y --no-install-recommends $PACKAGES
+apt-get install -y -o Acquire::Retries=5 -o Acquire::http::Timeout=25 --no-install-recommends $PACKAGES
 locale-gen en_US.UTF-8 || true
 echo "pineapple-os" > /etc/hostname
 '
@@ -123,7 +123,7 @@ chroot "$CHROOT_DIR" dpkg-query -W --showformat='${Package} ${Version}\n' > "$IS
 printf $(du -sx --block-size=1 "$CHROOT_DIR" | cut -f1) > "$ISO_DIR/casper/filesystem.size"
 
 # Disk metadata expected by casper & Calamares
-printf 'Pineapple OS 1.0 "Patna" - Release amd64 (%s)\n' "$(date -u +%Y%m%d)" > "$ISO_DIR/.disk/info"
+printf 'Pineapple OS 1.0 - Release amd64 (%s)\n' "$(date -u +%Y%m%d)" > "$ISO_DIR/.disk/info"
 touch "$ISO_DIR/.disk/base_installable"
 echo "full_cd/single" > "$ISO_DIR/.disk/cd_type"
 

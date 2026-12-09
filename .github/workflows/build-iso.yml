@@ -171,8 +171,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.0"
-          TITLE="Pineapple OS 1.0 (Patna)"
-          NOTES="Bootable hybrid UEFI/BIOS USB ISO for Pineapple OS 1.0 (Patna) — created by Debabrata Swain (IIT Patna). Includes NVIDIA-green Pineapple branding, animated 'hello' -> 'pineapple os' first-boot setup, macOS-styled KDE Plasma desktop, native laptop hardware drivers, and Wine/DXVK Windows .exe support. Verified in QEMU (BIOS + UEFI)."
+          TITLE="Pineapple OS 1.0"
+          NOTES="Bootable hybrid UEFI/BIOS USB ISO for Pineapple OS 1.0 — created by Debabrata Swain. Includes NVIDIA-green Pineapple branding, animated 'hello' -> 'pineapple os' first-boot setup, macOS-styled KDE Plasma desktop, native laptop hardware drivers, and Wine/DXVK Windows .exe support. Verified in QEMU (BIOS + UEFI)."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/pineapple-os-1.0-amd64.iso dist/pineapple-os-1.0-amd64.iso.sha256 --clobber
           else

@@ -4,9 +4,9 @@ componentName: pineapple
 strings:
     productName:         "Pineapple OS"
     shortProductName:    "Pineapple OS"
-    version:             "1.0 (Patna)"
+    version:             "1.0"
     shortVersion:        "1.0"
-    versionedName:       "Pineapple OS 1.0 — Created by Debabrata Swain (IIT Patna)"
+    versionedName:       "Pineapple OS 1.0 — Created by Debabrata Swain"
     shortVersionedName:  "Pineapple OS 1.0"
     bootloaderEntryName: "Pineapple OS"
     productUrl:          "https://github.com/debabrataswainiitp/pineapple-os"

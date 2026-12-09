@@ -1,8 +1,8 @@
-PRETTY_NAME="Pineapple OS 1.0 (Patna)"
+PRETTY_NAME="Pineapple OS 1.0"
 NAME="Pineapple OS"
 VERSION_ID="1.0"
-VERSION="1.0 (Patna)"
-VERSION_CODENAME=patna
+VERSION="1.0"
+VERSION_CODENAME=pineapple
 ID=pineapple
 ID_LIKE="ubuntu debian"
 HOME_URL="https://github.com/debabrataswainiitp/pineapple-os"
@@ -11,4 +11,3 @@ BUG_REPORT_URL="https://github.com/debabrataswainiitp/pineapple-os/issues"
 PRIVACY_POLICY_URL="https://github.com/debabrataswainiitp/pineapple-os"
 LOGO=pineapple-logo
 CREATOR="Debabrata Swain"
-ORGANIZATION="IIT Patna (Student Developer, India)"

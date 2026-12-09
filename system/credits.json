@@ -1,7 +1,6 @@
 {
   "os_name": "Pineapple OS",
   "version": "1.0",
-  "codename": "Patna",
   "base": "Ubuntu 24.04 LTS (Noble Numbat) + KDE Plasma + Wine/DXVK",
   "developer": {
     "name": "Debabrata Swain",

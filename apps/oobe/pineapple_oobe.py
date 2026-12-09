@@ -39,7 +39,6 @@ from PyQt6.QtWidgets import (
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.theme import (  # noqa: E402
     DEVELOPER_NAME,
-    DEVELOPER_ORG,
     NVIDIA_GREEN,
     NVIDIA_GREEN_BRIGHT,
     OS_DISPLAY_LOWER,
@@ -146,7 +145,7 @@ class PineappleOOBEWindow(QMainWindow):
         root.addWidget(self.stack, 1)
 
         # Credits footer
-        footer = QLabel(f"Pineapple OS • Created by {DEVELOPER_NAME} ({DEVELOPER_ORG})")
+        footer = QLabel(f"Pineapple OS • Created by {DEVELOPER_NAME}")
         footer.setAlignment(Qt.AlignmentFlag.AlignCenter)
         footer.setStyleSheet("color: rgba(220, 235, 218, 0.55); font-size: 12px;")
         root.addWidget(footer)

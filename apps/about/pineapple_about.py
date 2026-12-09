@@ -23,12 +23,11 @@ from PyQt6.QtWidgets import (
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from common.theme import (  # noqa: E402
+    DEVELOPER_BIO,
     DEVELOPER_NAME,
-    DEVELOPER_ORG,
     GITHUB_URL,
     NVIDIA_GREEN,
     NVIDIA_GREEN_BRIGHT,
-    OS_CODENAME,
     OS_NAME,
     OS_VERSION,
     find_asset,
@@ -55,7 +54,7 @@ def detect_hardware_summary() -> dict[str, str]:
             wine_ver = "Installed"
 
     return {
-        "System": f"{OS_NAME} {OS_VERSION} ({OS_CODENAME})",
+        "System": f"{OS_NAME} {OS_VERSION}",
         "Kernel": f"{platform.system()} {platform.release()} ({platform.machine()})",
         "Processor": platform.processor() or platform.machine(),
         "Graphics": gpu,
@@ -112,7 +111,7 @@ class AboutPineappleWindow(QMainWindow):
         title = QLabel(OS_NAME)
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet("font-size: 24px; font-weight: 700;")
-        version = QLabel(f"Version {OS_VERSION} • {OS_CODENAME}")
+        version = QLabel(f"Version {OS_VERSION}")
         version.setAlignment(Qt.AlignmentFlag.AlignCenter)
         version.setStyleSheet(f"font-size: 13px; color: {NVIDIA_GREEN}; font-weight: 600;")
         layout.addWidget(title)
@@ -144,7 +143,7 @@ class AboutPineappleWindow(QMainWindow):
         c_body = QLabel(
             f"<b>{DEVELOPER_NAME}</b><br>"
             f"Sole Developer behind the Pineapple OS Project<br>"
-            f"{DEVELOPER_ORG}<br>"
+            f"{DEVELOPER_BIO}<br>"
             f"<span style='color:#9AD932'>{GITHUB_URL}</span>"
         )
         c_body.setWordWrap(True)

@@ -7,7 +7,6 @@ from pathlib import Path
 OS_NAME = "Pineapple OS"
 OS_DISPLAY_LOWER = "pineapple os"
 OS_VERSION = "1.0"
-OS_CODENAME = "Patna"
 
 NVIDIA_GREEN = "#76B900"
 NVIDIA_GREEN_BRIGHT = "#A6F022"
@@ -18,7 +17,7 @@ BORDER_SUBTLE = "rgba(118, 185, 0, 0.28)"
 
 DEVELOPER_NAME = "Debabrata Swain"
 DEVELOPER_ROLE = "Sole Developer & Creator"
-DEVELOPER_ORG = "IIT Patna (Student Developer, India)"
+DEVELOPER_BIO = "Student Developer from India (IIT Patna)"
 GITHUB_URL = "https://github.com/debabrataswainiitp/pineapple-os"
 
 
@@ -48,11 +47,10 @@ def load_credits() -> dict:
     return {
         "os_name": OS_NAME,
         "version": OS_VERSION,
-        "codename": OS_CODENAME,
         "developer": {
             "name": DEVELOPER_NAME,
             "role": DEVELOPER_ROLE,
-            "institution": DEVELOPER_ORG,
+            "bio": DEVELOPER_BIO,
             "github": GITHUB_URL,
         },
     }
