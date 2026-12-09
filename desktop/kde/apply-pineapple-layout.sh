@@ -2,12 +2,8 @@
 # Applies the macOS-inspired Pineapple OS KDE Plasma layout for the current user.
 set -euo pipefail
 
-WALLPAPER="/usr/share/pineapple-os/wallpapers/pineapple-dark.png"
-LOGO_ICON="/usr/share/pineapple-os/branding/pineapple-logo-64.png"
-
 mkdir -p "$HOME/.config" "$HOME/.local/share/applications"
 
-# 1. Configure macOS-style left traffic-light buttons, blur, and Magic Lamp minimize
 if command -v kwriteconfig6 >/dev/null 2>&1; then
     KW="kwriteconfig6"
 elif command -v kwriteconfig5 >/dev/null 2>&1; then
@@ -27,7 +23,7 @@ if [[ -n "$KW" ]]; then
     $KW --file kwinrc --group Plugins --key magiclampEnabled "true"
     $KW --file kwinrc --group Plugins --key contrastEnabled "true"
 
-    # Global menu & Mac-style Spotlight shortcut (Alt+Space / Meta+Space)
+    # Mac-style Spotlight shortcut (Alt+Space)
     $KW --file kglobalshortcutsrc --group "org.kde.krunner.desktop" --key "_launch" "Alt+Space,Alt+Space,KRunner"
 
     # Theme, icons, cursor (WhiteSur if installed, Breeze Dark fallback)
@@ -43,9 +39,18 @@ if [[ -n "$KW" ]]; then
     $KW --file kdeglobals --group General --key ColorScheme "BreezeDark"
 fi
 
-# 2. Plasma panel scripting: Top Global Menu Bar + Bottom Floating Dock
+# 2. Plasma panel scripting (compatible with both KDE Plasma 5.27 and Plasma 6)
 cat > "$HOME/.config/pineapple-plasma-layout.js" <<'EOF'
-// Remove default panels so Pineapple OS creates a clean macOS top bar + bottom dock
+// Apply Pineapple OS Dark Wallpaper across all desktops first
+var allDesktops = desktops();
+for (var d = 0; d < allDesktops.length; d++) {
+    var desk = allDesktops[d];
+    desk.wallpaperPlugin = "org.kde.image";
+    desk.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
+    desk.writeConfig("Image", "file:///usr/share/pineapple-os/wallpapers/pineapple-dark.png");
+}
+
+// Replace default panels with macOS top bar + centered bottom dock
 var existing = panels();
 for (var i = 0; i < existing.length; i++) {
     existing[i].remove();
@@ -55,7 +60,7 @@ for (var i = 0; i < existing.length; i++) {
 var topBar = new Panel("org.kde.panel");
 topBar.location = "top";
 topBar.height = 30;
-topBar.floating = false;
+try { topBar.floating = false; } catch (e) {}
 topBar.hiding = "none";
 
 var menuBtn = topBar.addWidget("org.kde.plasma.kickoff");
@@ -67,7 +72,7 @@ menuBtn.writeConfig("alphaSort", true);
 topBar.addWidget("org.kde.plasma.appmenu");
 topBar.addWidget("org.kde.plasma.panelspacer");
 
-var tray = topBar.addWidget("org.kde.plasma.systemtray");
+topBar.addWidget("org.kde.plasma.systemtray");
 var clock = topBar.addWidget("org.kde.plasma.digitalclock");
 clock.currentConfigGroup = ["Appearance"];
 clock.writeConfig("showDate", true);
@@ -78,34 +83,26 @@ clock.writeConfig("customDateFormat", "ddd d MMM");
 var dock = new Panel("org.kde.panel");
 dock.location = "bottom";
 dock.height = 58;
-dock.floating = true;
 dock.alignment = "center";
-dock.lengthMode = "fit";
-dock.hiding = "dodgewindows";
+try { dock.floating = true; } catch (e) {}
+try { dock.lengthMode = "fit"; } catch (e) {}
+try { dock.hiding = "windowsgobelow"; } catch (e) {}
 
 var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
-    "applications:firefox.desktop",
     "applications:org.kde.konsole.desktop",
+    "applications:org.kde.discover.desktop",
     "applications:pineapple-exe-runner.desktop",
     "applications:pineapple-about.desktop",
     "applications:systemsettings.desktop"
 ]);
 tasks.writeConfig("indicateAudioStreams", true);
-
-// Apply Pineapple OS Dark Wallpaper across all desktops
-var allDesktops = desktops();
-for (var d = 0; d < allDesktops.length; d++) {
-    var desk = allDesktops[d];
-    desk.wallpaperPlugin = "org.kde.image";
-    desk.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
-    desk.writeConfig("Image", "file:///usr/share/pineapple-os/wallpapers/pineapple-dark.png");
-}
 EOF
 
-# Wait briefly for plasmashell DBus interface if called right at login
+SCRIPT_BODY="$(cat "$HOME/.config/pineapple-plasma-layout.js")"
+
 QDBUS_CMD=""
 if command -v qdbus6 >/dev/null 2>&1; then
     QDBUS_CMD="qdbus6"
@@ -113,15 +110,16 @@ elif command -v qdbus >/dev/null 2>&1; then
     QDBUS_CMD="qdbus"
 fi
 
-if [[ -n "$QDBUS_CMD" ]]; then
-    for _ in $(seq 1 15); do
-        if "$QDBUS_CMD" org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
-            "$QDBUS_CMD" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
-                "$(cat "$HOME/.config/pineapple-plasma-layout.js")" >/dev/null 2>&1 || true
-            break
-        fi
-        sleep 1
-    done
-fi
+for _ in $(seq 1 20); do
+    if [[ -n "$QDBUS_CMD" ]] && "$QDBUS_CMD" org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+        "$QDBUS_CMD" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$SCRIPT_BODY" >/dev/null 2>&1 || true
+        break
+    elif command -v gdbus >/dev/null 2>&1 && gdbus introspect --session --dest org.kde.plasmashell --object-path /PlasmaShell >/dev/null 2>&1; then
+        gdbus call --session --dest org.kde.plasmashell --object-path /PlasmaShell \
+            --method org.kde.PlasmaShell.evaluateScript "$SCRIPT_BODY" >/dev/null 2>&1 || true
+        break
+    fi
+    sleep 1
+done
 
 echo "Pineapple OS macOS KDE layout applied."

@@ -143,6 +143,26 @@ jobs:
                   assert (
                       "Started sddm.service" in clean_text or "Reached target graphical.target" in clean_text
                   ), f"[{name}] System did not reach SDDM / graphical.target!"
+                  assert "pineapple-prepare-boot" in clean_text, f"[{name}] pineapple-prepare-boot did not run!"
+
+                  # Allow Xorg/Plasma 12s to render and confirm display framebuffer is non-blank
+                  time.sleep(12)
+                  ppm_path = Path(f"/tmp/qemu-{name}.ppm")
+                  if ppm_path.exists():
+                      ppm_path.unlink()
+                  with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                      s.connect(mon_sock)
+                      s.setblocking(False)
+                      mon_cmd(s, f"screendump {ppm_path}")
+                  time.sleep(1)
+                  assert ppm_path.exists() and ppm_path.stat().st_size > 10000, f"[{name}] Missing QEMU screendump!"
+                  raw_bytes = ppm_path.read_bytes()
+                  header_end = raw_bytes.find(b"\n255\n")
+                  if header_end != -1:
+                      pixels = raw_bytes[header_end + 5:]
+                      non_black = sum(1 for b in pixels[::9] if b > 10)
+                      print(f"[{name}] QEMU screendump non-black sample pixels: {non_black}")
+                      assert non_black > 50, f"[{name}] Display screen stayed blank/black!"
               finally:
                   proc.terminate()
                   proc.wait(timeout=10)

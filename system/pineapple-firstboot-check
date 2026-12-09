@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # First-boot check:
 #  - On installed disk (before setup-complete): runs animated "hello" -> "pineapple os" OOBE.
-#  - On Live USB (boot=casper): applies macOS KDE layout & opens Calamares / welcome prompt.
+#  - On Live USB (boot=casper): applies macOS KDE layout & adds Calamares installer shortcut.
 set -euo pipefail
 
 STAMP="/etc/pineapple-os/setup-complete"
@@ -39,6 +39,8 @@ fi
 
 if [[ $EUID -eq 0 ]]; then
     exec python3 "$OOBE_SCRIPT"
+elif sudo -n true >/dev/null 2>&1; then
+    exec sudo -E python3 "$OOBE_SCRIPT"
 elif command -v pkexec >/dev/null 2>&1; then
     exec pkexec env DISPLAY="$DISPLAY" XAUTHORITY="${XAUTHORITY:-}" python3 "$OOBE_SCRIPT"
 else
