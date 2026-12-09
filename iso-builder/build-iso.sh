@@ -155,6 +155,9 @@ menuentry "Pineapple OS 1.0 (Safe Graphics / VM Mode)" {
 }
 EOF
 
+# Generate md5sum.txt so casper-md5check.service passes cleanly
+(cd "$ISO_DIR" && find . -type f ! -name 'md5sum.txt' -print0 | xargs -0 md5sum > md5sum.txt)
+
 grub-mkrescue -o "$DIST_DIR/$ISO_NAME" "$ISO_DIR" \
     -- -volid "PINEAPPLE_OS_1_0"
 

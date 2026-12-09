@@ -60,8 +60,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
           python3 - <<'PY'
-          import os, socket, subprocess, time
+          import os, re, socket, subprocess, time
           from pathlib import Path
+
+          ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 
           iso = Path("dist/pineapple-os-1.0-amd64.iso")
           assert iso.exists() and iso.stat().st_size > 500_000_000, "ISO missing or too small"
@@ -122,22 +124,24 @@ jobs:
                           mon_cmd(s, "sendkey ret")
 
                   deadline = time.time() + 180
+                  clean_text = ""
                   while time.time() < deadline:
                       if log_path.exists():
                           text = log_path.read_text(errors="replace")
-                          if "systemd[1]:" in text and (
-                              "Started sddm.service" in text
-                              or "Reached target graphical.target" in text
+                          clean_text = ANSI_RE.sub("", text)
+                          if "systemd[1]:" in clean_text and (
+                              "Started sddm.service" in clean_text
+                              or "Reached target graphical.target" in clean_text
                           ):
                               break
                       time.sleep(3)
 
                   print(f"=== QEMU {name.upper()} SERIAL LOG TAIL ===")
-                  print("\n".join(text.splitlines()[-60:]))
-                  assert "Linux version" in text, f"[{name}] Kernel did not boot!"
-                  assert "systemd[1]:" in text, f"[{name}] Initramfs/casper did not hand off to systemd!"
+                  print("\n".join(clean_text.splitlines()[-60:]))
+                  assert "Linux version" in clean_text, f"[{name}] Kernel did not boot!"
+                  assert "systemd[1]:" in clean_text, f"[{name}] Initramfs/casper did not hand off to systemd!"
                   assert (
-                      "Started sddm.service" in text or "Reached target graphical.target" in text
+                      "Started sddm.service" in clean_text or "Reached target graphical.target" in clean_text
                   ), f"[{name}] System did not reach SDDM / graphical.target!"
               finally:
                   proc.terminate()
