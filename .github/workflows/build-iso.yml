@@ -66,7 +66,7 @@ jobs:
           iso = Path("dist/pineapple-os-1.0-amd64.iso")
           assert iso.exists() and iso.stat().st_size > 500_000_000, "ISO missing or too small"
 
-          def boot_test(name: str, extra_args: list[str], wait_for_grub: int) -> None:
+          def boot_test(name: str, extra_args: list[str]) -> None:
               mon_sock = f"/tmp/qemu-mon-{name}.sock"
               log_path = Path(f"qemu-{name}.log")
               for p in (Path(mon_sock), log_path):
@@ -87,15 +87,24 @@ jobs:
               ]
               proc = subprocess.Popen(cmd)
               try:
-                  time.sleep(wait_for_grub)
+                  # Wait deterministically until GRUB menu prints to serial
+                  grub_deadline = time.time() + 30
+                  text = ""
+                  while time.time() < grub_deadline:
+                      if log_path.exists():
+                          text = log_path.read_text(errors="replace")
+                          if "Safe Graphics" in text:
+                              break
+                      time.sleep(0.5)
+                  assert "Safe Graphics" in text, f"[{name}] GRUB menu did not appear! Serial log: {text!r}"
+
                   with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
                       s.connect(mon_sock)
                       s.sendall(b"sendkey down\n")
-                      time.sleep(0.5)
+                      time.sleep(0.4)
                       s.sendall(b"sendkey ret\n")
 
-                  deadline = time.time() + 120
-                  text = ""
+                  deadline = time.time() + 140
                   while time.time() < deadline:
                       if log_path.exists():
                           text = log_path.read_text(errors="replace")
@@ -104,7 +113,7 @@ jobs:
                       time.sleep(3)
 
                   print(f"=== QEMU {name.upper()} SERIAL LOG TAIL ===")
-                  print("\n".join(text.splitlines()[-50:]))
+                  print("\n".join(text.splitlines()[-60:]))
                   assert "Linux version" in text, f"[{name}] Kernel did not boot!"
                   assert "systemd[1]:" in text, f"[{name}] Initramfs/casper did not hand off to systemd!"
               finally:
@@ -112,12 +121,12 @@ jobs:
                   proc.wait(timeout=10)
 
           # 1. Legacy BIOS boot test
-          boot_test("bios", [], wait_for_grub=3)
+          boot_test("bios", [])
 
           # 2. UEFI boot test (if OVMF firmware is present)
           for ovmf_path in ("/usr/share/ovmf/OVMF.fd", "/usr/share/OVMF/OVMF_CODE_4M.fd"):
               if Path(ovmf_path).exists():
-                  boot_test("uefi", ["-bios", ovmf_path], wait_for_grub=6)
+                  boot_test("uefi", ["-bios", ovmf_path])
                   break
           PY
 

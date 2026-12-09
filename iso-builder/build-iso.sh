@@ -77,7 +77,7 @@ dpkg --add-architecture i386
 apt-get update -qq
 
 # Install kernel, firmware, and casper WITH recommends so linux-modules-extra (DRM, Wi-Fi, BT, VM drivers) is included
-apt-get install -y linux-generic-hwe-24.04 linux-firmware casper zstd
+apt-get install -y linux-generic linux-firmware casper zstd
 
 # Install desktop, Wine, and Pineapple OS apps
 PACKAGES=$(grep -vE "^\s*(#|$)" /tmp/pineapple.list | tr "\n" " ")
@@ -135,29 +135,22 @@ rm -rf "$CHROOT_DIR"
 
 echo "[6/6] Generating UEFI + BIOS hybrid GRUB ISO..."
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
-set timeout=10
+set timeout=8
 set default=0
 
-insmod part_gpt
-insmod part_msdos
-insmod iso9660
-insmod all_video
-
-if loadfont /boot/grub/fonts/unicode.pf2 ; then
-    set gfxmode=1024x768,800x600,auto
-    insmod gfxterm
-    terminal_output gfxterm
-fi
+serial --unit=0 --speed=115200
+terminal_input console serial
+terminal_output console serial
 
 menuentry "Pineapple OS 1.0 (Try Live / Install)" {
-    set gfxpayload=keep
+    echo "Loading Pineapple OS 1.0..."
     linux /casper/vmlinuz boot=casper quiet splash ---
     initrd /casper/initrd
 }
 
 menuentry "Pineapple OS 1.0 (Safe Graphics / VM Mode)" {
-    set gfxpayload=text
-    linux /casper/vmlinuz boot=casper nomodeset console=tty0 console=ttyS0,115200 ---
+    echo "Loading Pineapple OS 1.0 (Safe Graphics)..."
+    linux /casper/vmlinuz boot=casper nomodeset earlyprintk=ttyS0,115200 console=tty0 console=ttyS0,115200 ---
     initrd /casper/initrd
 }
 EOF

@@ -12,7 +12,7 @@ efibootmgr
 zstd
 
 # Kernel, laptop & VM firmware, GPU, Wi-Fi, Bluetooth, Audio, Power
-linux-generic-hwe-24.04
+linux-generic
 linux-firmware
 ubuntu-drivers-common
 mesa-vulkan-drivers
