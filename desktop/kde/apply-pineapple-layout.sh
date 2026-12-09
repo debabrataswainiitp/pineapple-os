@@ -105,13 +105,23 @@ for (var d = 0; d < allDesktops.length; d++) {
 }
 EOF
 
-# Execute layout script when Plasma DBus session is active
+# Wait briefly for plasmashell DBus interface if called right at login
+QDBUS_CMD=""
 if command -v qdbus6 >/dev/null 2>&1; then
-    qdbus6 org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
-        "$(cat "$HOME/.config/pineapple-plasma-layout.js")" >/dev/null 2>&1 || true
+    QDBUS_CMD="qdbus6"
 elif command -v qdbus >/dev/null 2>&1; then
-    qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
-        "$(cat "$HOME/.config/pineapple-plasma-layout.js")" >/dev/null 2>&1 || true
+    QDBUS_CMD="qdbus"
+fi
+
+if [[ -n "$QDBUS_CMD" ]]; then
+    for _ in $(seq 1 15); do
+        if "$QDBUS_CMD" org.kde.plasmashell /PlasmaShell >/dev/null 2>&1; then
+            "$QDBUS_CMD" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+                "$(cat "$HOME/.config/pineapple-plasma-layout.js")" >/dev/null 2>&1 || true
+            break
+        fi
+        sleep 1
+    done
 fi
 
 echo "Pineapple OS macOS KDE layout applied."

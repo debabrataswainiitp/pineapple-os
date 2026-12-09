@@ -10,6 +10,10 @@ on:
       - 'desktop/**'
       - 'system/**'
       - 'iso-builder/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: write
 
 jobs:
   validate:
@@ -51,6 +55,72 @@ jobs:
           chmod +x iso-builder/build-iso.sh
           sudo ./iso-builder/build-iso.sh
 
+      - name: Verify ISO boots in QEMU (BIOS + UEFI)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+          python3 - <<'PY'
+          import os, socket, subprocess, time
+          from pathlib import Path
+
+          iso = Path("dist/pineapple-os-1.0-amd64.iso")
+          assert iso.exists() and iso.stat().st_size > 500_000_000, "ISO missing or too small"
+
+          def boot_test(name: str, extra_args: list[str], wait_for_grub: int) -> None:
+              mon_sock = f"/tmp/qemu-mon-{name}.sock"
+              log_path = Path(f"qemu-{name}.log")
+              for p in (Path(mon_sock), log_path):
+                  if p.exists():
+                      p.unlink()
+
+              cmd = [
+                  "qemu-system-x86_64",
+                  "-m", "2048",
+                  "-smp", "2",
+                  "-cdrom", str(iso),
+                  "-boot", "d",
+                  "-vga", "std",
+                  "-display", "none",
+                  "-serial", f"file:{log_path}",
+                  "-monitor", f"unix:{mon_sock},server,nowait",
+                  *extra_args,
+              ]
+              proc = subprocess.Popen(cmd)
+              try:
+                  time.sleep(wait_for_grub)
+                  with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                      s.connect(mon_sock)
+                      s.sendall(b"sendkey down\n")
+                      time.sleep(0.5)
+                      s.sendall(b"sendkey ret\n")
+
+                  deadline = time.time() + 120
+                  text = ""
+                  while time.time() < deadline:
+                      if log_path.exists():
+                          text = log_path.read_text(errors="replace")
+                          if "systemd[1]:" in text and ("Display Manager" in text or "Reached target" in text):
+                              break
+                      time.sleep(3)
+
+                  print(f"=== QEMU {name.upper()} SERIAL LOG TAIL ===")
+                  print("\n".join(text.splitlines()[-50:]))
+                  assert "Linux version" in text, f"[{name}] Kernel did not boot!"
+                  assert "systemd[1]:" in text, f"[{name}] Initramfs/casper did not hand off to systemd!"
+              finally:
+                  proc.terminate()
+                  proc.wait(timeout=10)
+
+          # 1. Legacy BIOS boot test
+          boot_test("bios", [], wait_for_grub=3)
+
+          # 2. UEFI boot test (if OVMF firmware is present)
+          for ovmf_path in ("/usr/share/ovmf/OVMF.fd", "/usr/share/OVMF/OVMF_CODE_4M.fd"):
+              if Path(ovmf_path).exists():
+                  boot_test("uefi", ["-bios", ovmf_path], wait_for_grub=6)
+                  break
+          PY
+
       - name: Upload Pineapple OS ISO Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -59,3 +129,17 @@ jobs:
             dist/pineapple-os-1.0-amd64.iso
             dist/pineapple-os-1.0-amd64.iso.sha256
           retention-days: 14
+
+      - name: Publish GitHub Release (v1.0.0)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v1.0.0"
+          TITLE="Pineapple OS 1.0 (Patna)"
+          NOTES="Bootable hybrid UEFI/BIOS USB ISO for Pineapple OS 1.0 (Patna) — created by Debabrata Swain (IIT Patna). Includes NVIDIA-green Pineapple branding, animated 'hello' -> 'pineapple os' first-boot setup, macOS-styled KDE Plasma desktop, native laptop hardware drivers, and Wine/DXVK Windows .exe support. Verified in QEMU (BIOS + UEFI)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/pineapple-os-1.0-amd64.iso dist/pineapple-os-1.0-amd64.iso.sha256 --clobber
+          else
+            gh release create "$TAG" dist/pineapple-os-1.0-amd64.iso dist/pineapple-os-1.0-amd64.iso.sha256 \
+              --title "$TITLE" --notes "$NOTES"
+          fi

@@ -4,8 +4,9 @@ set -euo pipefail
 echo "[Pineapple OS Hook 04] Configuring Pineapple OS first-boot OOBE & hardware script..."
 
 cp /usr/share/pineapple-os/system/pineapple-firstboot-check /usr/local/bin/pineapple-firstboot-check
+cp /usr/share/pineapple-os/system/pineapple-prepare-boot /usr/local/bin/pineapple-prepare-boot
 cp /usr/share/pineapple-os/system/hardware-drivers-setup.sh /usr/local/bin/pineapple-hardware-setup
-chmod +x /usr/local/bin/pineapple-firstboot-check /usr/local/bin/pineapple-hardware-setup
+chmod +x /usr/local/bin/pineapple-firstboot-check /usr/local/bin/pineapple-prepare-boot /usr/local/bin/pineapple-hardware-setup
 
 # Create dedicated first-boot OOBE user that auto-launches the animated "hello" -> "pineapple os" wizard
 if ! id pineapple-oobe >/dev/null 2>&1; then
@@ -16,13 +17,22 @@ if ! id pineapple-oobe >/dev/null 2>&1; then
     chmod 440 /etc/sudoers.d/90-pineapple-oobe
 fi
 
-# Default SDDM autologin into OOBE user until setup-complete exists (non-live installed boot)
-cat > /etc/sddm.conf.d/pineapple-autologin.conf <<'EOF'
-[Autologin]
-User=pineapple-oobe
-Session=plasma
-Relogin=false
+# Systemd unit that selects Live USB ('pineapple') vs Installed OOBE ('pineapple-oobe') before SDDM starts
+cat > /etc/systemd/system/pineapple-prepare-boot.service <<'EOF'
+[Unit]
+Description=Pineapple OS Pre-Display Manager Session Selector
+Before=sddm.service display-manager.service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/pineapple-prepare-boot
+
+[Install]
+WantedBy=multi-user.target
 EOF
+
+systemctl enable pineapple-prepare-boot.service || true
 
 # Allow passwordless login in PAM for users in nopasswdlogin group
 groupadd -f nopasswdlogin

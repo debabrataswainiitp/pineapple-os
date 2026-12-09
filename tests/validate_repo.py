@@ -33,6 +33,7 @@ REQUIRED_FILES = [
     "system/os-release",
     "system/credits.json",
     "system/pineapple-firstboot-check",
+    "system/pineapple-prepare-boot",
     "system/hardware-drivers-setup.sh",
     "iso-builder/build-iso.sh",
     "iso-builder/package-lists/pineapple.list.chroot",
@@ -56,6 +57,7 @@ def main() -> int:
     for sh_rel in [
         "desktop/kde/apply-pineapple-layout.sh",
         "system/pineapple-firstboot-check",
+        "system/pineapple-prepare-boot",
         "system/hardware-drivers-setup.sh",
         "iso-builder/build-iso.sh",
         "iso-builder/hooks/01-branding.chroot",

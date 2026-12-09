@@ -9,8 +9,9 @@ grub-efi-amd64-bin
 grub-pc-bin
 grub2-common
 efibootmgr
+zstd
 
-# Kernel, laptop firmware, GPU, Wi-Fi, Bluetooth, Audio, Power
+# Kernel, laptop & VM firmware, GPU, Wi-Fi, Bluetooth, Audio, Power
 linux-generic-hwe-24.04
 linux-firmware
 ubuntu-drivers-common
@@ -28,9 +29,19 @@ wireplumber
 power-profiles-daemon
 thermald
 
-# macOS-styled KDE Plasma Desktop
+# Display server & VM/Hardware graphics drivers (VirtualBox, VMware, QEMU, Laptop GPUs)
 xorg
+xserver-xorg-core
+xserver-xorg-video-all
+xserver-xorg-video-vesa
+xserver-xorg-video-fbdev
+xserver-xorg-video-vmware
+xserver-xorg-input-all
 dbus-x11
+open-vm-tools-desktop
+qemu-guest-agent
+
+# macOS-styled KDE Plasma Desktop
 kde-plasma-desktop
 breeze
 sddm
@@ -60,6 +71,7 @@ pkexec
 # Boot splash & USB Installer
 plymouth
 plymouth-themes
+plymouth-label
 calamares
 
 # Windows .exe / .msi compatibility engine

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Runs before SDDM to set the correct autologin target for Live USB vs first-boot OOBE.
+set -euo pipefail
+
+CONF="/etc/sddm.conf.d/pineapple-autologin.conf"
+STAMP="/etc/pineapple-os/setup-complete"
+
+mkdir -p /etc/sddm.conf.d
+
+if grep -qE "boot=(casper|live)" /proc/cmdline 2>/dev/null; then
+    # Live USB session: casper creates user 'pineapple'
+    cat > "$CONF" <<'EOF'
+[Autologin]
+User=pineapple
+Session=plasma
+Relogin=false
+EOF
+elif [[ ! -f "$STAMP" ]]; then
+    # First boot on installed machine: launch animated "hello" -> "pineapple os" OOBE
+    cat > "$CONF" <<'EOF'
+[Autologin]
+User=pineapple-oobe
+Session=plasma
+Relogin=false
+EOF
+fi

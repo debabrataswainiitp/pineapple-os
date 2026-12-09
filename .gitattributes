@@ -9,5 +9,6 @@
 *.yml text eol=lf
 os-release text eol=lf
 pineapple-firstboot-check text eol=lf
+pineapple-prepare-boot text eol=lf
 *.png binary
 *.svg text eol=lf

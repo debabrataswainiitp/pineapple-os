@@ -36,7 +36,7 @@ DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     debootstrap squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin grub2-common mtools dosfstools
 
 rm -rf "$WORK_DIR"
-mkdir -p "$CHROOT_DIR" "$ISO_DIR/casper" "$ISO_DIR/boot/grub" "$DIST_DIR"
+mkdir -p "$CHROOT_DIR" "$ISO_DIR/casper" "$ISO_DIR/boot/grub/fonts" "$ISO_DIR/.disk" "$DIST_DIR"
 
 echo "[1/6] Bootstrapping Ubuntu 24.04 (noble) base rootfs..."
 debootstrap --arch=amd64 --variant=minbase noble "$CHROOT_DIR" http://archive.ubuntu.com/ubuntu/
@@ -69,12 +69,17 @@ mount -t sysfs sysfs "$CHROOT_DIR/sys"
 mount --bind /run "$CHROOT_DIR/run" || true
 cp /etc/resolv.conf "$CHROOT_DIR/etc/resolv.conf" || true
 
-echo "[2/6] Installing kernel, drivers, macOS KDE Plasma, Wine, and Pineapple OS tools..."
+echo "[2/6] Installing kernel (+ modules-extra), drivers, macOS KDE Plasma, Wine, and Pineapple OS tools..."
 chroot "$CHROOT_DIR" /bin/bash -euo pipefail -c '
 export DEBIAN_FRONTEND=noninteractive
 export LC_ALL=C.UTF-8
 dpkg --add-architecture i386
 apt-get update -qq
+
+# Install kernel, firmware, and casper WITH recommends so linux-modules-extra (DRM, Wi-Fi, BT, VM drivers) is included
+apt-get install -y linux-generic-hwe-24.04 linux-firmware casper zstd
+
+# Install desktop, Wine, and Pineapple OS apps
 PACKAGES=$(grep -vE "^\s*(#|$)" /tmp/pineapple.list | tr "\n" " ")
 apt-get install -y --no-install-recommends $PACKAGES
 locale-gen en_US.UTF-8 || true
@@ -87,7 +92,6 @@ export DEBIAN_FRONTEND=noninteractive
 for hook in /tmp/pineapple-hooks/*.chroot; do
     bash "$hook"
 done
-# Configure casper live user defaults
 cat > /etc/casper.conf <<CASPEREOF
 export USERNAME="pineapple"
 export USERFULLNAME="Pineapple Live User"
@@ -113,6 +117,16 @@ cp "$INITRD" "$ISO_DIR/casper/initrd"
 chroot "$CHROOT_DIR" dpkg-query -W --showformat='${Package} ${Version}\n' > "$ISO_DIR/casper/filesystem.manifest"
 printf $(du -sx --block-size=1 "$CHROOT_DIR" | cut -f1) > "$ISO_DIR/casper/filesystem.size"
 
+# Disk metadata expected by casper & Calamares
+printf 'Pineapple OS 1.0 "Patna" - Release amd64 (%s)\n' "$(date -u +%Y%m%d)" > "$ISO_DIR/.disk/info"
+touch "$ISO_DIR/.disk/base_installable"
+echo "full_cd/single" > "$ISO_DIR/.disk/cd_type"
+
+# Copy GRUB unicode font so gfxterm renders cleanly on both BIOS and UEFI
+if [[ -f /usr/share/grub/unicode.pf2 ]]; then
+    cp /usr/share/grub/unicode.pf2 "$ISO_DIR/boot/grub/fonts/unicode.pf2"
+fi
+
 cleanup
 
 echo "[5/6] Compressing SquashFS root filesystem..."
@@ -121,20 +135,29 @@ rm -rf "$CHROOT_DIR"
 
 echo "[6/6] Generating UEFI + BIOS hybrid GRUB ISO..."
 cat > "$ISO_DIR/boot/grub/grub.cfg" <<'EOF'
-set timeout=8
+set timeout=10
 set default=0
 
+insmod part_gpt
+insmod part_msdos
+insmod iso9660
 insmod all_video
-insmod gfxterm
-set gfxpayload=keep
+
+if loadfont /boot/grub/fonts/unicode.pf2 ; then
+    set gfxmode=1024x768,800x600,auto
+    insmod gfxterm
+    terminal_output gfxterm
+fi
 
 menuentry "Pineapple OS 1.0 (Try Live / Install)" {
+    set gfxpayload=keep
     linux /casper/vmlinuz boot=casper quiet splash ---
     initrd /casper/initrd
 }
 
-menuentry "Pineapple OS 1.0 (Safe Graphics Mode)" {
-    linux /casper/vmlinuz boot=casper nomodeset quiet splash ---
+menuentry "Pineapple OS 1.0 (Safe Graphics / VM Mode)" {
+    set gfxpayload=text
+    linux /casper/vmlinuz boot=casper nomodeset console=tty0 console=ttyS0,115200 ---
     initrd /casper/initrd
 }
 EOF
