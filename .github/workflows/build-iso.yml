@@ -98,17 +98,38 @@ jobs:
                       time.sleep(0.5)
                   assert "Safe Graphics" in text, f"[{name}] GRUB menu did not appear! Serial log: {text!r}"
 
+                  def mon_cmd(sock: socket.socket, cmd_str: str) -> None:
+                      sock.sendall((cmd_str + "\n").encode())
+                      time.sleep(0.5)
+                      try:
+                          sock.recv(4096)
+                      except BlockingIOError:
+                          pass
+
                   with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
                       s.connect(mon_sock)
-                      s.sendall(b"sendkey down\n")
-                      time.sleep(0.4)
-                      s.sendall(b"sendkey ret\n")
+                      s.setblocking(False)
+                      time.sleep(0.2)
+                      try:
+                          s.recv(4096)
+                      except BlockingIOError:
+                          pass
+                      mon_cmd(s, "sendkey down")
+                      mon_cmd(s, "sendkey ret")
+                      time.sleep(2)
+                      text = log_path.read_text(errors="replace")
+                      if "Loading Pineapple OS" not in text:
+                          mon_cmd(s, "sendkey ret")
 
-                  deadline = time.time() + 140
+                  deadline = time.time() + 150
                   while time.time() < deadline:
                       if log_path.exists():
                           text = log_path.read_text(errors="replace")
-                          if "systemd[1]:" in text and ("Display Manager" in text or "Reached target" in text):
+                          if "systemd[1]:" in text and (
+                              "Display Manager" in text
+                              or "graphical.target" in text
+                              or "Reached target multi-user.target" in text
+                          ):
                               break
                       time.sleep(3)
 
