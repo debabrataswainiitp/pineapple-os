@@ -8,7 +8,14 @@ STAMP="/etc/pineapple-os/setup-complete"
 mkdir -p /etc/sddm.conf.d
 
 if grep -qE "boot=(casper|live)" /proc/cmdline 2>/dev/null; then
-    # Live USB session: casper creates user 'pineapple'
+    # Live USB session: ensure live user 'pineapple' exists even if casper skipped 25adduser
+    if ! id pineapple >/dev/null 2>&1; then
+        useradd -m -s /bin/bash -c "Pineapple Live User" pineapple
+        passwd -d pineapple
+        usermod -aG sudo,adm,audio,video,plugdev,netdev,bluetooth pineapple || true
+        echo "pineapple ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/90-pineapple-live
+        chmod 440 /etc/sudoers.d/90-pineapple-live
+    fi
     cat > "$CONF" <<'EOF'
 [Autologin]
 User=pineapple

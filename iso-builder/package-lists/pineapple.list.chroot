@@ -1,6 +1,7 @@
 # Pineapple OS 1.0 (Patna) — Ubuntu 24.04 LTS (Noble) Package Manifest
 # Live boot & installation
 casper
+user-setup
 systemd-sysv
 sudo
 locales

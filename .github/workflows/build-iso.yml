@@ -121,14 +121,13 @@ jobs:
                       if "Loading Pineapple OS" not in text:
                           mon_cmd(s, "sendkey ret")
 
-                  deadline = time.time() + 150
+                  deadline = time.time() + 180
                   while time.time() < deadline:
                       if log_path.exists():
                           text = log_path.read_text(errors="replace")
                           if "systemd[1]:" in text and (
-                              "Display Manager" in text
-                              or "graphical.target" in text
-                              or "Reached target multi-user.target" in text
+                              "Started sddm.service" in text
+                              or "Reached target graphical.target" in text
                           ):
                               break
                       time.sleep(3)
@@ -137,6 +136,9 @@ jobs:
                   print("\n".join(text.splitlines()[-60:]))
                   assert "Linux version" in text, f"[{name}] Kernel did not boot!"
                   assert "systemd[1]:" in text, f"[{name}] Initramfs/casper did not hand off to systemd!"
+                  assert (
+                      "Started sddm.service" in text or "Reached target graphical.target" in text
+                  ), f"[{name}] System did not reach SDDM / graphical.target!"
               finally:
                   proc.terminate()
                   proc.wait(timeout=10)
