@@ -105,7 +105,7 @@ export BUILD_SYSTEM="Ubuntu"
 export FLAVOUR="Pineapple OS"
 CASPEREOF
 update-initramfs -u -k all
-rm -rf /tmp/pineapple.list /tmp/pineapple-hooks /var/lib/apt/lists/*
+rm -rf /tmp/pineapple.list /tmp/pineapple-hooks /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* /usr/share/info/*
 apt-get clean
 '
 
@@ -134,8 +134,8 @@ fi
 
 cleanup
 
-echo "[5/6] Compressing SquashFS root filesystem..."
-mksquashfs "$CHROOT_DIR" "$ISO_DIR/casper/filesystem.squashfs" -comp zstd -Xcompression-level 15 -e boot
+echo "[5/6] Compressing SquashFS root filesystem (xz 1M blocks to stay under 2 GiB release limit)..."
+mksquashfs "$CHROOT_DIR" "$ISO_DIR/casper/filesystem.squashfs" -comp xz -b 1M -e boot
 rm -rf "$CHROOT_DIR"
 
 echo "[6/6] Generating UEFI + BIOS hybrid GRUB ISO..."
